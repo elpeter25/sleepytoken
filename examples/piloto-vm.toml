@@ -3,10 +3,14 @@
 # decisiones de cuánta cuota gastar y qué agentes participan, y son del dueño de la cuenta.
 # El perímetro real es la VM: fuera de ella, este fichero no protege nada.
 
-wake = "07:30"
+# Hora de fin. Si el proveedor resetea la cuota antes de esta hora, sleepytoken lo lee como
+# "vuelve al trabajo" y gasta la ventana nueva hasta que se acabe la noche. Por eso la primera
+# noche termina antes del reset esperado (07:00): así no se toca la cuota recién abierta.
+wake = "06:15"
 out = "~/sleepytoken"
 days = 7                    # cuánto atrás se leen notas y sesiones
-max_tasks = 2               # recomendado para la primera noche
+max_tasks = 1               # una sola tarea en la primera noche: el tope de tareas no limita
+                            # la duración, solo cuántas tareas distintas hay
 first_pick = 1
 run_minutes = 45            # tope por ejecución de agente
 retry_minutes = 45
@@ -24,8 +28,10 @@ sandbox = true              # sandbox de Claude Code: la mayoría de ficheros fu
 
 [agents.codex]
 network = false             # sin red para los comandos de su sandbox (por defecto viene encendida)
-reserve_percent = 40        # guarda el 40% de la ventana de 5 h para el día
-weekly_reserve_percent = 30
+reserve_percent = 70        # guarda el 70% de la ventana de 5 h: tras un reset, Codex trabaja
+                            # solo hasta dejar ese 70% y se retira. En Claude no aplica: no
+                            # publica porcentaje, así que a Claude solo le frena la hora de fin.
+weekly_reserve_percent = 50
 
 # Gemini CLI arranca con --approval-mode yolo, sin deny-list, y sus términos avisan de que
 # automatizar el servicio que lo alimenta puede costar la cuenta. Queda a decisión del dueño:
