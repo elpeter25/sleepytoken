@@ -794,8 +794,7 @@ mod windows_tests {
         );
         for (key, _) in &kept {
             let known = KEPT_ENV.contains(&key.as_str())
-                || cfg!(windows)
-                    && KEPT_ENV_WINDOWS.contains(&key.as_str());
+                || cfg!(windows) && KEPT_ENV_WINDOWS.contains(&key.as_str());
             assert!(known, "{key} is not on the list");
         }
         assert!(
@@ -803,5 +802,4 @@ mod windows_tests {
             "no token reaches the agent"
         );
     }
-
 }
