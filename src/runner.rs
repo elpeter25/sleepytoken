@@ -3,6 +3,42 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+/// The variables an agent needs to find its own login, its tools and to print text. Everything
+/// else the shell holds is left out on purpose: see `run`.
+const KEPT_ENV: &[&str] = &["PATH", "HOME", "LANG", "LC_ALL", "TERM", "TMPDIR"];
+
+/// Windows has no `HOME` and a program will not start without some of its own.
+#[cfg(windows)]
+const KEPT_ENV_WINDOWS: &[&str] = &[
+    "USERPROFILE",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "TEMP",
+    "TMP",
+    "SystemRoot",
+    "SystemDrive",
+    "WINDIR",
+    "COMSPEC",
+    "PATHEXT",
+    "PROGRAMDATA",
+    "USERNAME",
+    "NUMBER_OF_PROCESSORS",
+    "PROCESSOR_ARCHITECTURE",
+];
+
+/// The variables from `KEPT_ENV` this machine actually has.
+fn kept_env() -> Vec<(String, std::ffi::OsString)> {
+    #[cfg(windows)]
+    let keys: Vec<&str> = KEPT_ENV.iter().chain(KEPT_ENV_WINDOWS).copied().collect();
+    #[cfg(not(windows))]
+    let keys: Vec<&str> = KEPT_ENV.to_vec();
+    keys.into_iter()
+        .filter_map(|key| std::env::var_os(key).map(|value| (key.to_string(), value)))
+        .collect()
+}
+
 use chrono::{DateTime, Local};
 
 use crate::agents::Agent;
@@ -77,6 +113,11 @@ pub fn invoke(
     let mut cmd = Command::new(bin);
     cmd.args(args)
         .current_dir(cwd)
+        // The agent starts with nothing from the shell around it: a token exported for another
+        // tool (`GH_TOKEN`, `NOTION_TOKEN`, a cloud key) never reaches an agent that can run
+        // commands. Only what it needs to find its own login and to print text goes in.
+        .env_clear()
+        .envs(kept_env())
         .envs(agent.env.iter().map(|(k, v)| (k, v)))
         .env("SLEEPYTOKEN", "1")
         .env("CI", "1")
@@ -574,6 +615,7 @@ mod unix_tests {
 }
 
 #[cfg(all(test, windows))]
+
 mod windows_tests {
     use super::*;
     use crate::agents::UsageKind;
@@ -742,4 +784,24 @@ mod windows_tests {
             prompt
         );
     }
+
+    #[test]
+    fn an_agent_gets_only_the_variables_it_needs() {
+        let kept = kept_env();
+        assert!(
+            kept.iter().any(|(key, _)| key == "PATH"),
+            "PATH must reach the agent"
+        );
+        for (key, _) in &kept {
+            let known = KEPT_ENV.contains(&key.as_str())
+                || cfg!(windows)
+                    && KEPT_ENV_WINDOWS.contains(&key.as_str());
+            assert!(known, "{key} is not on the list");
+        }
+        assert!(
+            !kept.iter().any(|(key, _)| key.contains("TOKEN")),
+            "no token reaches the agent"
+        );
+    }
+
 }
