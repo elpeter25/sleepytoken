@@ -166,6 +166,9 @@ impl Config {
             }
             return Ok(Config::default());
         }
+        // Stop commands read `out` from the config to find tonight's log: tell them which file
+        // this run loaded, wherever `--config` put it.
+        crate::stop::set_config_path(path.clone());
         let text = std::fs::read_to_string(&path)
             .with_context(|| format!("reading {}", path.display()))?;
         toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))
