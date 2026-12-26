@@ -1,0 +1,41 @@
+# Piloto en una VM dedicada · valores recomendados, no límites de la herramienta.
+# Copiar a ~/.sleepytoken/config.toml dentro de la VM. Todo esto se puede cambiar: son
+# decisiones de cuánta cuota gastar y qué agentes participan, y son del dueño de la cuenta.
+# El perímetro real es la VM: fuera de ella, este fichero no protege nada.
+
+wake = "07:30"
+out = "~/sleepytoken"
+days = 7                    # cuánto atrás se leen notas y sesiones
+max_tasks = 2               # recomendado para la primera noche
+first_pick = 1
+run_minutes = 45            # tope por ejecución de agente
+retry_minutes = 45
+picker = "claude"           # el selector va siempre restringido (sin Bash, sin Web, sin MCP)
+
+[sources]
+only = ["markdown"]         # recomendado: empezar por una carpeta de notas y nada más
+markdown = ["~/notas-piloto"]
+repos = []
+# notify_url sin definir: el resumen no sale de la máquina
+
+[agents.claude]
+sandbox = true              # sandbox de Claude Code: la mayoría de ficheros fuera de la tarea, bloqueados
+                            # (en Linux necesita bubblewrap y socat; si no arranca, Claude se niega a correr)
+
+[agents.codex]
+network = false             # sin red para los comandos de su sandbox (por defecto viene encendida)
+reserve_percent = 40        # guarda el 40% de la ventana de 5 h para el día
+weekly_reserve_percent = 30
+
+# Gemini CLI arranca con --approval-mode yolo, sin deny-list, y sus términos avisan de que
+# automatizar el servicio que lo alimenta puede costar la cuenta. Queda a decisión del dueño:
+# descomentar para dejarlo fuera de la noche.
+# [agents.gemini]
+# enabled = false
+
+# Qwen Code, Droid, Amp, Goose, Crush, Cursor, Grok, OpenCode y Aider arrancan sin ningún
+# bloqueo propio. Igual: se apagan aquí si no se quieren en la noche.
+# [agents.qwen]
+# enabled = false
+# [agents.amp]
+# enabled = false
