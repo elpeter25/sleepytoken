@@ -7,18 +7,25 @@
 # parar ese agente y guardar el checkpoint. Con esto, un reset a mitad de noche no reanuda nada:
 # el primer límite termina la noche de ese agente.
 #
-# Instalación: copiar a ~/.sleepytoken/stop-after-limit.sh, dar permiso de ejecución y, en la
-# config, apuntar a él desde cada agente que deba respetarlo:
+# Lee la carpeta de salida del config que sleepytoken le pasa en SLEEPYTOKEN_CONFIG (o, si no
+# está, de ~/.sleepytoken/config.toml). Instalación: copiar a ~/.sleepytoken/stop-after-limit.sh,
+# dar permiso de ejecución y, en la config, apuntar a él desde cada agente que deba respetarlo:
 #   [stops.no-reset]
 #   command = ["~/.sleepytoken/stop-after-limit.sh"]
 #   [agents.claude]
 #   stop = "no-reset"
 set -eu
 
-root="${SLEEPYTOKEN_HOME:-$HOME/.sleepytoken}"
+# The config sleepytoken loaded: it exports SLEEPYTOKEN_CONFIG, which also covers a --config
+# outside the default folder. Without it, fall back to the usual places.
+cfg="${SLEEPYTOKEN_CONFIG:-}"
+if [ -z "$cfg" ] || [ ! -f "$cfg" ]; then
+  root="${SLEEPYTOKEN_HOME:-$HOME/.sleepytoken}"
+  cfg="$root/config.toml"
+fi
 out=""
-if [ -f "$root/config.toml" ]; then
-  out=$(sed -n 's/^[[:space:]]*out[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "$root/config.toml" | head -1)
+if [ -f "$cfg" ]; then
+  out=$(sed -n 's/^[[:space:]]*out[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' "$cfg" | head -1)
 fi
 case "$out" in
   "~/"*) out="$HOME/${out#\~/}" ;;
