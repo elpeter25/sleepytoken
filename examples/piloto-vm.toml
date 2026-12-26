@@ -4,8 +4,9 @@
 # El perímetro real es la VM: fuera de ella, este fichero no protege nada.
 
 # Hora de fin. Si el proveedor resetea la cuota antes de esta hora, sleepytoken lo lee como
-# "vuelve al trabajo" y gasta la ventana nueva hasta que se acabe la noche. Por eso la primera
-# noche termina antes del reset esperado (07:00): así no se toca la cuota recién abierta.
+# "vuelve al trabajo" y gasta la ventana nueva hasta que se acabe la noche. Con el tope
+# `no-reset` de abajo eso ya no pasa, pero la hora de fin sigue siendo la red de seguridad:
+# termina antes del reset esperado (07:00) por si el tope no llega a tiempo.
 wake = "06:15"
 out = "~/sleepytoken"
 days = 7                    # cuánto atrás se leen notas y sesiones
@@ -22,11 +23,19 @@ markdown = ["~/notas-piloto"]
 repos = []
 # notify_url sin definir: el resumen no sale de la máquina
 
+# Corta la noche en cuanto un agente choca con un límite, en vez de dormir hasta el reset y
+# seguir gastando la ventana nueva. Es la única garantía real: el tope de tareas no limita el
+# consumo dentro de una tarea y la reserva no protege a Claude.
+[stops.no-reset]
+command = ["~/stop-after-limit.sh"]
+
 [agents.claude]
+stop = "no-reset"
 sandbox = true              # sandbox de Claude Code: la mayoría de ficheros fuera de la tarea, bloqueados
                             # (en Linux necesita bubblewrap y socat; si no arranca, Claude se niega a correr)
 
 [agents.codex]
+stop = "no-reset"
 network = false             # sin red para los comandos de su sandbox (por defecto viene encendida)
 reserve_percent = 70        # guarda el 70% de la ventana de 5 h: tras un reset, Codex trabaja
                             # solo hasta dejar ese 70% y se retira. En Claude no aplica: no
