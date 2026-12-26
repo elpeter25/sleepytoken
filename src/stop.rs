@@ -1,7 +1,9 @@
 //! User-provided stop conditions: a command that prints whether an agent should stop.
 
 use std::io::Read;
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -19,6 +21,15 @@ pub const TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_STDOUT: usize = 64 * 1024;
 /// Most stderr bytes kept for a failure diagnostic. The rest is drained and dropped.
 const MAX_STDERR: usize = 16 * 1024;
+
+/// The config file this run loaded, handed to every stop command as `SLEEPYTOKEN_CONFIG`.
+/// A guard that reads `out` from the config would otherwise miss the night's log whenever
+/// `--config` put the file somewhere other than the default `~/.sleepytoken/config.toml`.
+static CONFIG_PATH: OnceLock<PathBuf> = OnceLock::new();
+
+pub fn set_config_path(path: PathBuf) {
+    let _ = CONFIG_PATH.set(path);
+}
 
 /// A named stop condition, with `~` expanded in its arguments.
 #[derive(Debug, Clone)]
@@ -227,6 +238,9 @@ fn run_bounded(
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    if let Some(path) = CONFIG_PATH.get() {
+        cmd.env("SLEEPYTOKEN_CONFIG", path);
+    }
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
