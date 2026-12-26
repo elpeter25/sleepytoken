@@ -615,7 +615,6 @@ mod unix_tests {
 }
 
 #[cfg(all(test, windows))]
-
 mod windows_tests {
     use super::*;
     use crate::agents::UsageKind;
