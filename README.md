@@ -1,3 +1,40 @@
+# sleepytoken (fork de elpeter25)
+
+Fork de [erkamyaman/sleepytoken](https://github.com/erkamyaman/sleepytoken) para correrlo en una VM
+dedicada. **La funcionalidad es la del original**: los mismos agentes, la misma minería de ideas, el
+mismo relevo por `NOTES.md`, los mismos comandos. Lo único que cambia es una mejora de seguridad que
+no se ve desde fuera.
+
+## Qué cambia
+
+- **El agente ya no hereda el entorno del shell.** Antes se lanzaba con lo que hubiera en la sesión;
+  ahora arranca con `env_clear()` y una lista blanca mínima (`PATH`, `HOME`, `LANG`, `LC_ALL`, `TERM`,
+  `TMPDIR`, y en Windows lo que necesita para arrancar). Así un `GH_TOKEN`, `NOTION_TOKEN`, una clave
+  de cloud o un `ANTHROPIC_API_KEY` exportados para otra herramienta no llegan a un agente que puede
+  ejecutar comandos. Los `env` propios de cada agente (`CLAUDE_CONFIG_DIR` de una segunda cuenta)
+  siguen entrando, y `SLEEPYTOKEN=1` y `CI=1` también. Test nuevo: `an_agent_gets_only_the_variables_it_needs`.
+
+## Qué no cambia, y conviene saberlo antes de la primera noche
+
+- **El perímetro es la VM.** Fuera de ella no hay contención: Claude corre con `Bash` permitido y una
+  deny-list por prefijo (`git -C . push` o `sh -c 'git push'` la saltan, como dice el README original),
+  y Gemini, Qwen, Droid, Amp, Goose, Crush, Cursor, Grok, OpenCode y Aider arrancan sin ningún bloqueo.
+- **Gemini CLI** arranca con `--approval-mode yolo`, y su propia documentación avisa de que acceder al
+  servicio que lo alimenta mediante software de terceros es violación de términos y motivo de
+  suspensión. Decidir si se le da login en la VM es del dueño de la cuenta; para dejarlo fuera, basta
+  `[agents.gemini] enabled = false`.
+- **Codex** arranca con la red encendida en su sandbox (`network = false` la apaga) y su presupuesto sí
+  se puede leer, así que `reserve_percent` funciona ahí.
+- **Las ideas llevan texto de fuera** (issues de GitHub que escribe cualquiera). Va marcado como datos,
+  no instrucciones, y el selector corre restringido, pero es una instrucción de prompt, no un muro.
+- **`reserve_percent` no hace nada en Claude**: solo publica el mensaje de límite, no porcentaje. A
+  Claude se le acota con `run_minutes`, `max_tasks` y la hora de fin.
+
+`examples/piloto-vm.toml` trae los valores recomendados para una primera noche en una VM, todos
+modificables.
+
+---
+
 <p align="center">
   <img src="docs/assets/logo.png" width="300" alt="The sleepy token: an orange coin asleep in a nightcap">
 </p>
