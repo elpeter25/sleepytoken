@@ -23,9 +23,21 @@ const KEPT_ENV_WINDOWS: &[&str] = &[
     "COMSPEC",
     "PATHEXT",
     "PROGRAMDATA",
+    "PROGRAMFILES",
+    "PROGRAMFILES(X86)",
+    "PROGRAMW6432",
+    "COMMONPROGRAMFILES",
+    "ALLUSERSPROFILE",
+    "PUBLIC",
     "USERNAME",
+    "COMPUTERNAME",
+    "OS",
+    "PSModulePath",
     "NUMBER_OF_PROCESSORS",
     "PROCESSOR_ARCHITECTURE",
+    "PROCESSOR_IDENTIFIER",
+    "PROCESSOR_LEVEL",
+    "PROCESSOR_REVISION",
 ];
 
 /// The variables from `KEPT_ENV` this machine actually has.
